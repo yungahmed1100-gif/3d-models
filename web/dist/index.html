@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>130 m Parametric Residential Tower</title>
+<meta name="description" content="Explorable 3D model of a 130 metre residential tower. Orbit it, cut it at any floor, and see it by day or night.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 16V5l2-4 2 2 2-2 2 4v11z' fill='%237d583d'/%3E%3C/svg%3E">
+<link rel="preload" href="tower.glb" as="fetch" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="module" src="viewer.js"></script>
+</head>
+<body>
+<main class="stage">
+  <canvas id="scene" tabindex="0" aria-label="3D model of the tower. Drag to orbit, scroll or pinch to zoom. Arrow keys rotate, plus and minus zoom."></canvas>
+  <div id="notes" class="notes"></div>
+
+  <header class="sheet">
+    <h1>Parametric Residential Tower</h1>
+    <dl>
+      <div><dt>Height</dt><dd>130 m</dd></div>
+      <div><dt>Podium</dt><dd>14.4 m</dd></div>
+      <div><dt>Grid A–G</dt><dd>42 m</dd></div>
+    </dl>
+  </header>
+
+  <aside class="levels" aria-label="Cut the building at a floor">
+    <output id="readout" for="level"></output>
+    <div class="scale">
+      <div id="ticks" class="ticks" aria-hidden="true"></div>
+      <input id="level" type="range" aria-label="Floor level" orient="vertical">
+    </div>
+    <button id="whole" type="button">Show all</button>
+  </aside>
+
+  <nav class="bar" aria-label="Views">
+    <div id="views" class="views"></div>
+    <div class="switches">
+      <button id="night" type="button" aria-pressed="false">Night</button>
+      <button id="labels" type="button" aria-pressed="true">Notes</button>
+    </div>
+  </nav>
+
+  <section id="card" class="card" aria-live="polite" hidden>
+    <h2></h2><p></p><button type="button">Close</button>
+  </section>
+
+  <div id="loading" class="loading" role="status"><span>Loading model</span><progress max="1" value="0"></progress></div>
+</main>
+</body>
+</html>

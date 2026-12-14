@@ -1,0 +1,25 @@
+{
+  "name": "parametric-tower-viewer",
+  "version": "1.0.0",
+  "description": "Explorable 3D tower viewer",
+  "scripts": {
+    "compress": "sh compress.sh",
+    "build": "node build.mjs",
+    "serve": "python3 -m http.server 4173 -d dist"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "@fontsource/barlow-semi-condensed": "^5.3.1",
+    "@fontsource/marcellus": "^5.3.1",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "@gltf-transform/cli": "^4.5.1",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.0"
+  },
+  "private": true
+}
