@@ -12,7 +12,12 @@
       "permanent": false
     },
     {
-      "source": "/web/dist/:path*",
+      "source": "/web/dist",
+      "destination": "/explore/",
+      "permanent": false
+    },
+    {
+      "source": "/web/dist/(.*)",
       "destination": "/explore/",
       "permanent": false
     },
