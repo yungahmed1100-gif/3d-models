@@ -3,7 +3,7 @@ const out = process.argv[2], b = await chromium.launch({ channel: 'chrome', args
 const errs = [];
 async function shot(name, w, h, url, act, o = {}) {
   const p = await b.newPage({ viewport: { width: w, height: h }, reducedMotion: 'reduce', ...o }); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && errs.push(`${name}: ${m.text()}`)); p.on('pageerror', (e) => errs.push(`${name}: ${e.message}`));
-  await p.goto('http://localhost:4173/' + url); await p.waitForSelector('html[data-ready]', { timeout: 30000 }); await p.waitForTimeout(700);
+  await p.goto('http://localhost:4174/explore/' + url); await p.waitForSelector('html[data-ready]', { timeout: 30000 }); await p.waitForTimeout(700);
   if (act) { await act(p); await p.waitForTimeout(700); } await p.screenshot({ path: `${out}/${name}.png` });
   const sw = await p.evaluate(() => document.documentElement.scrollWidth > innerWidth); if (sw) errs.push(name + ': overflow'); await p.close();
 }
@@ -20,6 +20,6 @@ await shot('use', 1280, 720, '', async (p) => {
   await p.click('#whole'); await p.waitForTimeout(300); console.log('show all ->', (await read()).replace(/\n/g, ' '));
   await p.click('.pin[aria-label="Parametric facade fins"]'); console.log('card:', await p.locator('#card h2').innerText());
 });
-{ const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto('http://localhost:4173/'); await p.waitForSelector('html[data-ready]');
+{ const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto('http://localhost:4174/explore/'); await p.waitForSelector('html[data-ready]');
   console.log('fps while rotating', await p.evaluate(() => new Promise((r) => { let n = 0; const t = performance.now(); const f = () => { n++; performance.now() - t < 3000 ? requestAnimationFrame(f) : r(Math.round(n / 3)); }; f(); }))); await p.close(); }
 console.log(errs.length ? errs.join('\n') : 'no errors'); await b.close();

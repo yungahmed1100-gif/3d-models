@@ -19,7 +19,7 @@ async function start() {
   stage.resize(); new ResizeObserver(() => stage.resize()).observe($('scene'));
   const o = framed('overview'); stage.camera.position.set(...o.pos); stage.controls.target.set(...o.target);
   if (state.night) stage.night = stage.nightGoal = 1;
-  try { await stage.load('tower.glb', (p) => { $('loading').querySelector('progress').value = p; }); }
+  try { await stage.load($('scene').dataset.model, (p) => { $('loading').querySelector('progress').value = p; }); }
   catch (e) { console.error(e); fail('The model did not load. Check your connection and reload the page.'); return; }
   $('loading').hidden = true;
   buildViews(); buildLevels(); buildNotes(); bindCanvas();
