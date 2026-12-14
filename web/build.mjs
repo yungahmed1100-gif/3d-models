@@ -1,7 +1,10 @@
 import { build } from 'esbuild';
-import { copyFileSync, mkdirSync } from 'node:fs';
+import { copyFileSync, mkdirSync, renameSync } from 'node:fs';
 const out = '../public/explore';
 mkdirSync(out, { recursive: true }); mkdirSync('../public/models', { recursive: true });
 await build({ entryPoints: { viewer: 'src/main.js', style: 'src/style.css' }, outdir: out, bundle: true, minify: true, format: 'esm', target: 'es2022', loader: { '.woff2': 'file', '.woff': 'empty' }, assetNames: 'fonts/[name]' });
+await build({ entryPoints: { story: 'src/story.js', 'story-css': 'src/story.css' }, outdir: '../public', entryNames: '[name]', bundle: true, minify: true, format: 'esm', target: 'es2022', loader: { '.woff2': 'file', '.woff': 'empty' }, assetNames: 'fonts/[name]' });
+renameSync('../public/story-css.css', '../public/story.css');
+copyFileSync('src/story.html', '../public/index.html');
 copyFileSync('src/index.html', `${out}/index.html`);
 copyFileSync('../model/tower.glb', '../public/models/tower.glb');

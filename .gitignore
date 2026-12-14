@@ -2,3 +2,5 @@ node_modules/
 __pycache__/
 *.blend[0-9]
 .DS_Store
+model/interiors-source.glb
+blender/textures/int_*.png

@@ -38,9 +38,13 @@ def put(name, data, parent, z=0):
 
 rng = random.Random(42); P = plants(); root = empty("Tower")
 for nm, fn in (("Site", site), ("Podium", podium), ("Amenity", amenity), ("Terrace", terrace)):
-    g = empty(nm, root); a, b = fn(P, rng); put(nm + "_Structure", a, g); put(nm + "_Planting", b, g)
+    g = empty(nm, root); front = kit.MB(); a, b = fn(P, rng, front) if nm == "Podium" else fn(P, rng); put(nm + "_Structure", a, g); put(nm + "_Planting", b, g)
+    if nm == "Podium": put("Podium_Front", front, g)
 g = empty("Facade", root); put("Parametric_Ribs", ribs(), g); put("Vertical_Fins", fins(), g)
-g = empty("Crown", root); put("Crown_Screen", crown(), g)
+g = empty("Crown", root); petals, trim = crown(); put("Crown_Trim", trim, g)
+for i, (b, hinge, inward) in enumerate(petals):               # origin on the hinge, so a petal can fold
+    b.v = [(x-hinge[0], y-hinge[1], z-hinge[2]) for x, y, z in b.v]
+    o = put(f"Petal_{i+1:02d}", b, g); o.location = hinge; o["inward"] = [float(inward[0]), float(inward[1])]; o["hinge"] = [float(v) for v in hinge]
 floors = empty("Floors", root)
 var = [floor_shell(100+i, P=P).mesh(f"Floor_Typical_{'ABCD'[i]}", M) for i in range(4)]; ref = floor_shell(200, True, P).mesh("Floor_Refuge", M)
 for i in range(N):

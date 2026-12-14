@@ -56,13 +56,14 @@ def band(mb, z0, z1, out, mat="alu_white", inn=.3):
         j = (i+1) % n; a, b, c, d = mb_o[i], mb_o[j], mb_i[j], mb_i[i]
         mb.face([(*a,z0),(*b,z0),(*b,z1),(*a,z1)], mat); mb.face([(*a,z1),(*b,z1),(*c,z1),(*d,z1)], mat); mb.face([(*d,z0),(*c,z0),(*b,z0),(*a,z0)], mat)
 
-def podium(P, rng):
+def podium(P, rng, front):
+    """front: builder that receives the south entrance glazing and doors, kept separate so it can be swapped"""
     p, g = MB(), MB(); r = random.Random(11)
     o = ring()                                             # two wings either side of the central glazed bay
     east = sorted([q for q in o if q[0] > 7.6], key=lambda q: math.atan2(q[1], q[0])); east = [(7.6,-Y)] + east + [(7.6,Y)]
     west = [(-x, -y) for x, y in east]
     for c in ([(-7.6,-Y),(7.6,-Y)], [(7.6,Y),(-7.6,Y)]):
-        for z0, z1 in ((0,4.8),(4.8,9.6),(9.6,14.1)): glazed(p, c, z0, z1, 1.27, r, row=3, spandrel=.25, mull=.09, depth=.35, frame="alu_grey", sp="glass_band")
+        for z0, z1 in ((0,4.8),(4.8,9.6),(9.6,14.1)): glazed(front if c[0][1] < 0 else p, c, z0, z1, 1.27, r, row=3, spandrel=.25, mull=.09, depth=.35, frame="alu_grey", sp="glass_band")
     for side in (east, west):
         glazed(p, side, 0, 6.5, 1.5, r, row=3, spandrel=.35, mull=.09, depth=.25)
         glazed(p, side, 6.5, 9.0, 1.5, r, spandrel=.3)
@@ -88,11 +89,12 @@ def podium(P, rng):
     for x in (-4.6, 4.6): e.box(x-.13, x+.13, -Y-4.0, -Y-3.74, 0, 4.35, "champagne", bottom=False)
     for x in (-3, 0, 3):
         for y in (-3.2, -1.6): e.box(x-.14, x+.14, -Y+y-.14, -Y+y+.14, 4.24, 4.28, "light")
+    d0 = MB()
     for x in (-2.2, 0, 2.2):
-        e.box(x-1.0, x+1.0, -Y-.42, -Y-.3, 0, 2.7, "champagne", bottom=False)
-        e.face([(x-.9,-Y-.44,.08),(x+.9,-Y-.44,.08),(x+.9,-Y-.44,2.6),(x-.9,-Y-.44,2.6)], "spandrel")
-        for d in (-.1, .1): e.box(x+d-.025, x+d+.025, -Y-.52, -Y-.44, .9, 1.7, "alu_white")
-    p.add(e.sym(1))
+        d0.box(x-1.0, x+1.0, -Y-.42, -Y-.3, 0, 2.7, "champagne", bottom=False)
+        d0.face([(x-.9,-Y-.44,.08),(x+.9,-Y-.44,.08),(x+.9,-Y-.44,2.6),(x-.9,-Y-.44,2.6)], "spandrel")
+        for d in (-.1, .1): d0.box(x+d-.025, x+d+.025, -Y-.52, -Y-.44, .9, 1.7, "alu_white")
+    p.add(e.sym(1)); front.add(d0); p.add(d0.mirrored(1))
     top = ring(.2); p.face([(*q, PZ) for q in top], "paving")
     return p, g
 

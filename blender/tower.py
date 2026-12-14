@@ -28,12 +28,12 @@ def seg_frame(p, q):
     dx, dy = q[0]-p[0], q[1]-p[1]; L = math.hypot(dx, dy) or 1
     return dx/L, dy/L, dy/L, -dx/L     # tangent, outward normal (path runs CCW)
 
-def glazed(mb, path, z0, z1, step, rng, row=None, spandrel=.42, mull=.07, depth=.16, frame="alu_grey", sp="spandrel"):
+def glazed(mb, path, z0, z1, step, rng, row=None, spandrel=.42, mull=.07, depth=.16, frame="alu_grey", sp="spandrel", pane="glass", skip=None):
     """unitised curtain wall: textured pane, spandrel band, mullion per module"""
     pts = even(path, step)
     for p, q in zip(pts, pts[1:]):
-        r = rng.randrange(3) if row is None else row
-        mb.face([(*p,z0),(*q,z0),(*q,z1-spandrel),(*p,z1-spandrel)], "glass", cell_uv(r, rng.randrange(8), rng.random() < .5))
+        r = rng.randrange(3) if row is None else row; uv = cell_uv(r, rng.randrange(8), rng.random() < .5)
+        if not (skip and skip((p[0]+q[0])/2, (p[1]+q[1])/2)): mb.face([(*p,z0),(*q,z0),(*q,z1-spandrel),(*p,z1-spandrel)], pane, uv)
         if spandrel: mb.face([(*p,z1-spandrel),(*q,z1-spandrel),(*q,z1),(*p,z1)], sp)
         tx, ty, nx, ny = seg_frame(p, q); w = mull/2
         a, b = (p[0]-tx*w, p[1]-ty*w), (p[0]+tx*w, p[1]+ty*w)
@@ -58,17 +58,20 @@ def cut(path, x_min):
     return [p for p in path if p[0] >= x_min]
 
 # ---------- typical / refuge floor ----------
-def floor_shell(seed, refuge=False, P=None):
+def floor_shell(seed, refuge=False, P=None, tour=False):
+    """tour: the two storeys the story camera flies through (clear glass / open bays on the east wing)"""
     rng = random.Random(seed); h = MB(); slab = wing_slab_path()
     outline = slab + [(5.2, 6.9), (4.0, 6.9), (4.0, -6.9), (5.2, -6.9)]
     h.prism(outline, -.16, 0, "concrete", "floor")
     for p, q in zip(slab, slab[1:]):                       # bright curved slab edge
         _, _, nx, ny = seg_frame(p, q)
         h.prism([(p[0]-nx*.05,p[1]-ny*.05),(p[0]+nx*.07,p[1]+ny*.07),(q[0]+nx*.07,q[1]+ny*.07),(q[0]-nx*.05,q[1]-ny*.05)], -.30, .10, "alu_white")
-    wall = wing_path(1.45)
-    if refuge:                                             # open, louvred refuge level
+    wall = wing_path(1.45); bay = lambda x, y: abs(y) > 6 and 13.4 < x < 16.1
+    if tour and not refuge: pass
+    elif refuge:                                             # open, louvred refuge level
         pts = even(wall, 1.5)
         for p, q in zip(pts, pts[1:]):
+            if tour and bay((p[0]+q[0])/2, p[1]): continue
             for k in range(7): h.bar((*p, .95+k*.27), (*q, .95+k*.27), .16, .05, "champagne")
             h.face([(*p,0),(*q,0),(*q,.62),(*p,.62)], "spandrel")
             h.box(p[0]-.06, p[0]+.06, p[1]-.06, p[1]+.06, 0, H-.16, "alu_grey", bottom=False)
@@ -83,12 +86,17 @@ def floor_shell(seed, refuge=False, P=None):
         h.box(20.55, 21.0, min(s*1.2, s*3.5), max(s*1.2, s*3.5), 0, .5, "planter", bottom=False)
         if P: shrub_row(h, rng, 20.65, 20.9, *sorted((s*1.4, s*3.3)), .42, P["small"], 6)
     h.sym(0)
+    if tour and not refuge:
+        w = MB(); glazed(w, wall, 0, H-.16, 1.45, rng); h.add(w.mirrored(0))
+        glazed(h, wall, 0, H-.16, 1.45, rng, spandrel=.2, pane="clear", skip=bay)
     for s in (-1, 1):                                      # central low-iron curtain wall
-        c = MB(); glazed(c, [(-4.6,-6.95),(4.6,-6.95)], -.16, H-.16, 1.15, rng, row=3, spandrel=.30, mull=.06, depth=.22, frame="alu_white", sp="glass_band")
+        c = MB(); top = tour and not refuge and s > 0
+        glazed(c, [(-4.6,-6.95),(4.6,-6.95)], -.16, H-.16, 1.15, rng, row=3, spandrel=.30, mull=.06, depth=.22, frame="alu_white", sp="glass_band", pane="clear" if top else "glass", skip=(lambda x, y: 0 < x < 1.15) if top else None)
         h.add(c if s < 0 else c.mirrored(1))
     h.box(-4.0, 4.0, -6.9, 6.9, -.16, 0, "floor")
-    if refuge: refuge_fitout(h)
-    core(h); return h
+    if refuge and not tour: refuge_fitout(h)
+    if not tour: core(h)                                   # tour storeys get their rooms from interiors.py
+    return h
 
 WH = 2.35                                                  # cut-plan wall height
 def wall(h, x0, y0, x1, y1, t=.2, m="wall_dark"):
@@ -230,12 +238,17 @@ def blade(tip, zt, root, base_x, y0, lean, z0=ZC+.5, z_root=ZC+.5):
     return b
 
 def crown():
-    c = MB()
+    """returns (petals, trim); a petal is (mesh builder, hinge point, inward direction)"""
+    c, petals = MB(), []
+    def quad(b, hx, hy, dx, dy, mirror_x=True):
+        for sx in ((1, -1) if mirror_x else (1,)):
+            for sy in (1, -1):
+                m = b if sx > 0 else b.mirrored(0); m = m if sy > 0 else m.mirrored(1)
+                petals.append((m, (sx*hx, sy*hy, ZC+.5), (sx*dx, sy*dy)))
     for tip, zt, root, bx, y, lean in ((13.15,128.2,5.0,13.0,-8.0,.9),(10.7,129.5,3.6,11.0,-7.75,.75),(7.9,129.4,2.0,8.8,-7.5,.6),(5.0,129.5,.5,6.2,-7.25,.45),(2.3,127.6,0,3.6,-7.05,.35)):
-        c.add(blade(tip, zt, root, bx, y, lean))
-    side = MB()                                            # petals closing the east and west ends
-    for tip, zt, root, bx, y, lean in ((8.3,128.0,2.2,7.2,-13.25,.5),(4.4,128.9,.3,4.8,-13.0,.4)): side.add(blade(tip, zt, root, bx, y, lean))
-    s = MB(); s.add(side, rot=math.pi/2); c.add(s)
-    half = blade(0.0, ZTOP, 0.0, 1.7, -6.85, .3); c.add(half)
+        quad(blade(tip, zt, root, bx, y, lean), (root+bx)/2, y, 0, 1)
+    # petals closing the east and west ends
+    for tip, zt, root, bx, y, lean in ((8.3,128.0,2.2,7.2,-13.25,.5),(4.4,128.9,.3,4.8,-13.0,.4)): quad(MB().add(blade(tip, zt, root, bx, y, lean), rot=math.pi/2), -y, (root+bx)/2, -1, 0)
+    half = blade(0.0, ZTOP, 0.0, 1.7, -6.85, .3); half.sym(0); quad(half, 0, -6.85, 0, 1, False)
     c.box(0, 13.3, -8.55, -6.9, ZC+.2, ZC+.52, "alu_white"); c.box(12.9, 13.75, -8.0, 0, ZC+.2, ZC+.52, "alu_white")
-    c.sym(0); c.sym(1); return c
+    c.sym(0); c.sym(1); return petals, c

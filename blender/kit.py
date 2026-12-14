@@ -178,3 +178,11 @@ def material(name, col, rough=.5, metal=0.0, tex=None, emis=None, emis_col=None,
     elif emis_col: b.inputs["Emission Color"].default_value = (*emis_col, 1)
     b.inputs["Emission Strength"].default_value = emis_str
     return m
+
+def portable(path):
+    """save the .blend with relative image paths only, so it opens on any machine"""
+    import os
+    for im in bpy.data.images:
+        if im.source == "FILE" and im.filepath_raw: im.filepath_raw = "//textures/" + os.path.basename(im.filepath_raw)
+        for pk in im.packed_files: pk.filepath = "//textures/" + os.path.basename(pk.filepath)
+    bpy.ops.wm.save_as_mainfile(filepath=path)

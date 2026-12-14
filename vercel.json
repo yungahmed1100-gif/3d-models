@@ -7,11 +7,6 @@
   "trailingSlash": true,
   "redirects": [
     {
-      "source": "/",
-      "destination": "/explore/",
-      "permanent": false
-    },
-    {
       "source": "/web/dist",
       "destination": "/explore/",
       "permanent": false

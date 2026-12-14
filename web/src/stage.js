@@ -20,9 +20,10 @@ const skyMaterial = (top, horizon, ground, sun) => new THREE.ShaderMaterial({
 });
 
 export class Stage {
-  constructor(canvas) {
+  /** orbit: free-look controls; alpha: let the page background show through */
+  constructor(canvas, { orbit = true, alpha = true, shadow = 4096 } = {}) {
     this.canvas = canvas;
-    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    const r = this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha, powerPreference: 'high-performance' });
     r.setPixelRatio(Math.min(devicePixelRatio, 2));
     r.toneMapping = THREE.AgXToneMapping; r.localClippingEnabled = true;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false;
@@ -30,13 +31,13 @@ export class Stage {
     this.plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), OPEN);
     this.cut = this.cutGoal = OPEN; this.night = this.nightGoal = 0; this.floors = []; this.mats = {}; this.dirty = true;
 
-    const c = this.controls = new OrbitControls(this.camera, canvas);
+    const c = this.controls = new OrbitControls(this.camera, orbit ? canvas : null);
     Object.assign(c, { enableDamping: true, dampingFactor: .07, minDistance: 14, maxDistance: 420, maxPolarAngle: Math.PI * .497, zoomToCursor: false, rotateSpeed: .7 });
     c.addEventListener('change', () => { this.dirty = true; });
     c.addEventListener('start', () => { this.flight = null; c.autoRotate = false; });
 
     const s = this.sun = new THREE.DirectionalLight(0xffffff, 3); s.position.set(-85, 120, 125); s.castShadow = true;
-    s.shadow.mapSize.set(4096, 4096); s.shadow.bias = -.0004; s.shadow.normalBias = .12;
+    s.shadow.mapSize.set(shadow, shadow); s.shadow.bias = -.0004; s.shadow.normalBias = .12;
     Object.assign(s.shadow.camera, { left: -75, right: 75, top: 100, bottom: -75, near: 10, far: 360 });
     s.target.position.set(0, 45, 0); this.scene.add(s, s.target);
     this.lamps = [[0, 3.6, 18, 130, 30], [0, 3.6, -18, 130, 30], [-20, 5, 19, 130, 26], [20, 5, 19, 130, 26], [0, 124, 0, 700, 34]].map(([x, y, z, power, reach]) => {
@@ -72,7 +73,7 @@ export class Stage {
       at.sort((a, b) => a.level - b.level);
       const inst = new THREE.InstancedMesh(o.geometry, o.material, at.length);
       at.forEach((a, i) => inst.setMatrixAt(i, a.matrix)); inst.computeBoundingSphere();
-      inst.castShadow = o.castShadow; inst.receiveShadow = true; inst.userData.levels = at.map((a) => a.level);
+      inst.castShadow = o.castShadow; inst.receiveShadow = true; inst.userData.levels = at.map((a) => a.level); inst.userData.base = at.map((a) => a.matrix);
       this.scene.add(inst); this.floors.push(inst);
     }
     this.scene.add(root);
