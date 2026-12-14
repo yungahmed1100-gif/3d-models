@@ -1,0 +1,1 @@
+(()=>{var e,g;onmessage=async({data:{i:o,bmp:a,w:t,h:s}})=>{try{e||(e=new OffscreenCanvas(t,s),g=e.getContext("2d",{alpha:!1})),g.drawImage(a,0,0,t,s),a.close(),postMessage({i:o,blob:await e.convertToBlob({type:"image/jpeg",quality:.92})})}catch(n){postMessage({err:String(n)})}};})();

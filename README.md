@@ -8,8 +8,8 @@ Built in Blender from drawing A-202 rev D (rear elevation and refuge floor plan)
 
 | Path | What it is |
 |---|---|
-| `public/` | The website: `index.html` (scroll story), `explore/` (tower viewer), `saltline/` (landing page), `models/`. Vercel serves this folder. |
-| `web/src/` | Source for the story (`story.js`, `rail.js`, `build-up.js`, `interior.js`, `world.js`) and the viewer (`main.js`). |
+| `public/` | The website: `index.html` (scroll film), `explore/` (tower viewer), `saltline/` (landing page), `models/`. Vercel serves this folder. |
+| `web/src/` | Source for the film page (`film.js`, `rail.js`) and the 3D viewer (`main.js`, `stage.js`). |
 | `model/tower.glb` | Web model, about 2 MB (meshopt + WebP). Needs a loader with meshopt support. |
 | `model/tower-source.glb` | Uncompressed model for any other 3D tool. |
 | `blender/parametric-tower.blend` | Editable scene. |
@@ -37,25 +37,26 @@ scene.getObjectByName('Level_30');   // Level_13 to Level_45; also Crown, Terrac
 
 Units are metres, Y is up, and the south facade faces +Z.
 
-### The scroll story
+### The scroll film
 
-The home page builds the tower as you scroll, tours the roof terrace, a level 45 apartment, the level 40 refuge floor and the
-lobby, then rides the lift back up and pulls out. The camera path is a table in `web/src/rail.js`. The interiors are an original
-design, not part of the drawing. Their lighting is baked in Blender.
+The home page is a path-traced film of the tower that plays as you scroll: it rises from a waterfront, the camera tours the
+roof terrace, a level 45 residence, the level 40 refuge floor and the arrival hall, rides the lift and sweeps out at sunset.
+The interiors, peninsula and skyline are an original design, not part of the drawing.
+
+- `web/src/rail.js`: the camera path. `web/src/film.js`: the player. `blender/film.py` and `film_look.py`: scene, light and materials.
+- `public/film/`: `tower.mp4` (wide, 480 frames) and `tower-tall.mp4` (phones, 360 frames).
+- Skies, plants and most surface textures are CC0 from [Poly Haven](https://polyhaven.com).
 
 ### Rebuild
 
 ```sh
-cd blender
-./headless.sh build.py export.py                  # tower
-./headless.sh bake.py export_interiors.py         # interiors, about 20 minutes (ONLY=Refuge re-bakes one room)
-cd ../web && npm install
-npm run compress && npm run build                 # writes ../public
+cd web && npm install && npm run build            # page only, seconds
 npm run serve                                     # http://localhost:4173
-node check-story.mjs /tmp http://localhost:4173/  # camera collisions, frame rate, phones, failure cases
+node check-film.mjs /tmp                          # every screen size, slow networks, old browsers, reduced motion
+cd .. && sh film-render.sh wide                   # about 2 hours on an M2; resumable
+sh film-render.sh tall                            # about 1 hour
+cd blender && ./headless.sh build.py export.py    # the tower model for the 3D viewer, then: cd ../web && npm run compress
 ```
-
-`build.py` replaces the "Parametric Tower" collection and `bake.py` the "Story Interiors" one, so keep manual edits in a copy.
 
 ## Saltline Builders
 

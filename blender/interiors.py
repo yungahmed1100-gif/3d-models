@@ -131,7 +131,7 @@ def refuge():
     """camera lane: x 13.9-15.3, open bay to open bay"""
     z = Zone(); L40 = AZ + (40-TOP_L+N-1)*H; plan = [(8.4,-6.5)] + wing_path(1.50, x_in=8.6)[1:-1] + [(8.4,6.5)]
     z.slab(plan, .012, "screed"); z.slab(plan, 2.74, "plaster", up=False); z.slab([(6.9,-1.1),(8.4,-1.1),(8.4,1.2),(6.9,1.2)], .012, "screed"); z.slab([(6.9,-1.1),(8.4,-1.1),(8.4,1.2),(6.9,1.2)], 2.5, "plaster", up=False)
-    for a, b in (((14.6,-6.3),(14.6,.05)),((14.6,.05),(14.6,6.3)),((14.66,.05),(7.0,.05))): z.bar((*a,.017),(*b,.017),.12,.003,"clay")  # way-out line
+    for a, b in (((14.6,-6.3),(14.6,.05)),((14.6,.05),(14.6,6.3)),((14.535,.05),(7.0,.05))): z.bar((*a,.017),(*b,.017),.12,.003,"clay")  # way-out line
     for x in (10.0, 12.4, 16.6): z.box(x-.03, x+.03, (-.9 if x < 12 else -5.4), 5.4, 2.725, 2.74, "glow")
     z.wall_x(8.4, 1.2, 6.5, 0, 2.74, "stone_wall"); z.wall_x(8.4, -1.1, 1.2, 2.5, 2.74, "stone_wall"); z.wall_x(8.4, -6.5, -5.9, 0, 2.74, "stone_wall")
     z.wall_y(-1.1, 6.9, 11.8, 0, 2.74, "stone_wall"); z.wall_y(1.2, 6.9, 8.4, 0, 2.5, "stone_wall", north=False); z.wall_x(11.8, -5.9, -1.1, 0, 2.74, "stone_wall"); z.wall_y(-5.9, 8.4, 11.8, 0, 2.74, "stone_wall", north=False)
