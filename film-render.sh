@@ -29,4 +29,8 @@ while [ "$(count)" -lt $N ]; do
   done
   if plugged; then wait $JOB || { [ "$(count)" -ge $N ] || { tail -5 "film/$KIND.log"; exit 1; }; }; fi
 done
+# distance maps, so the page can draw the moments between frames (about 1.5 s each)
+if [ "$KIND" = tall ]; then MAP=216x384; DIV=2; else MAP=384x216; DIV=1; fi
+DEPTH=1 FRAMES="film/$KIND.json" OUT="film/$KIND-depth" RES=$MAP "$B" --background --factory-startup --disable-autoexec --python-exit-code 1 --python blender/film.py > "film/$KIND-depth.log" 2>&1
+"$B" --background --factory-startup --python-exit-code 1 --python web/film-depth.py -- "film/$KIND-depth" $N "public/film/$NAME.bin" $DIV | grep PACKED
 cd web && sh film-encode.sh "../film/$KIND" "../film/$KIND.web.json" $NAME && npm run build

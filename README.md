@@ -44,6 +44,10 @@ roof terrace, a level 45 residence, the level 40 refuge floor and the arrival ha
 The interiors, peninsula and skyline are an original design, not part of the drawing.
 
 - `web/src/rail.js`: the camera path. `web/src/film.js`: the player. `blender/film.py` and `film_look.py`: scene, light and materials.
+- `web/src/film-type.js`: the words. Captions rise word by word; signs are fixed to measured surfaces in the scene (marble wall, stone core, lift doors).
+  The height counter is drawn by `film-view.js` so the tower stands in front of it.
+- `web/src/film-view.js`: draws the moments between frames. Each frame ships with a distance map (`public/film/*.bin`), so the page can re-project
+  the two nearest frames to the exact camera for any scroll position.
 - `public/film/`: `tower.mp4` (wide, 480 frames) and `tower-tall.mp4` (phones, 360 frames).
 - Skies, plants and most surface textures are CC0 from [Poly Haven](https://polyhaven.com).
 
@@ -53,6 +57,8 @@ The interiors, peninsula and skyline are an original design, not part of the dra
 cd web && npm install && npm run build            # page only, seconds
 npm run serve                                     # http://localhost:4173
 node check-film.mjs /tmp                          # every screen size, slow networks, old browsers, reduced motion
+node check-motion.mjs                             # is the movement continuous?
+node check-views.mjs wide ../public/film/tower.bin /tmp   # in-between views against real frames
 cd .. && sh film-render.sh wide                   # about 2 hours on an M2; resumable
 sh film-render.sh tall                            # about 1 hour
 cd blender && ./headless.sh build.py export.py    # the tower model for the 3D viewer, then: cd ../web && npm run compress

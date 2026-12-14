@@ -247,7 +247,11 @@ for d in pr.devices: d.use = d.type == "METAL"
 cy = sc.cycles; cy.device = "GPU"; cy.samples = int(ENV("SPP", "12")); cy.use_adaptive_sampling = True; cy.adaptive_threshold = float(ENV("NOISE", ".03")); cy.use_denoising = True; cy.denoiser = "OPENIMAGEDENOISE"; cy.denoising_use_gpu = True; cy.max_bounces, cy.diffuse_bounces, cy.glossy_bounces, cy.transparent_max_bounces = (int(v) for v in ENV("BOUNCE", "6,3,3,16").split(",")); cy.sample_clamp_indirect = 6; cy.caustics_reflective = cy.caustics_refractive = False; cy.blur_glossy = .5
 sc.render.use_persistent_data = True; sc.render.resolution_x, sc.render.resolution_y = (int(v) for v in ENV("RES", "1600x900").split("x")); sc.render.resolution_percentage = 100; sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"; sc.render.image_settings.file_format = "PNG"
 def expose(b): return -.30+.65*span(b, 7.2, 7.9)*(1-span(b, 8.9, 9.6))+.35*span(b, 14.6, 15.1)*(1-span(b, 18.4, 19))+.80*span(b, 10.6, 11.4)*(1-span(b, 13.6, 14.2))+.75*span(b, 15.7, 16.4)*(1-span(b, 17.6, 18.1))+.45*span(b, 22.1, 23)*(1-span(b, 31.2, 31.8))+1.35*span(b, 31.2, 32.2)
-out = ENV("OUT", "/tmp"); os.makedirs(out, exist_ok=True); FR = json.load(open(ENV("FRAMES"))); BLUR = not ENV("BYBEAT"); cam.rotation_mode = "QUATERNION"; sc.render.use_motion_blur = BLUR; sc.render.motion_blur_shutter = .45
+DEPTH = ENV("DEPTH")                                       # DEPTH=1: distance maps instead of pictures, so the page can draw views between frames
+if DEPTH:
+    vl = sc.view_layers[0]; vl.use_pass_z = True; cy.samples = 1; cy.use_denoising = cy.use_adaptive_sampling = False; cy.max_bounces = 0; cy.pixel_filter_type = "BOX"; cy.filter_width = .02; sc.view_settings.view_transform = "Raw"; sc.render.image_settings.file_format = "OPEN_EXR"; sc.render.image_settings.color_mode = "BW"; sc.render.image_settings.color_depth = "32"
+    t = bpy.data.node_groups.new("depth", "CompositorNodeTree"); t.interface.new_socket("Image", in_out="OUTPUT", socket_type="NodeSocketColor"); rl, go = t.nodes.new("CompositorNodeRLayers"), t.nodes.new("NodeGroupOutput"); rl.scene = sc; t.links.new(rl.outputs["Depth"], go.inputs[0]); sc.compositing_node_group = t
+out = ENV("OUT", "/tmp"); os.makedirs(out, exist_ok=True); FR = json.load(open(ENV("FRAMES"))); BLUR = not ENV("BYBEAT") and not DEPTH; cam.rotation_mode = "QUATERNION"; sc.render.use_motion_blur = BLUR; sc.render.motion_blur_shutter = .45
 def moving(k):
     """key the camera on its neighbours so fast moves blur like a real shutter"""
     cam.animation_data_clear(); q0 = None
@@ -260,6 +264,6 @@ def moving(k):
 WEB = ENV("FRAMES").replace(".json", ".web.json"); SHIFT = json.load(open(WEB))["shift"] if os.path.exists(WEB) else None; PICK = [int(v) for v in ENV("PICK", "").split(",") if v]
 LEVEL = float                                              # inside the lift the cab rides along, so its walls must not smear
 for k, fr in enumerate(FR):
-    p = f"{out}/{ENV('PREFIX', 'f')}{fr['b']:.3f}.png" if ENV("BYBEAT") else f"{out}/f{k:04d}.png"
+    p = f"{out}/d{k:04d}.exr" if DEPTH else f"{out}/{ENV('PREFIX', 'f')}{fr['b']:.3f}.png" if ENV("BYBEAT") else f"{out}/f{k:04d}.png"
     if (PICK and k not in PICK) or os.path.exists(p) and not ENV("FORCE"): continue
-    t = time.time(); build(fr["b"]); light(fr["b"]); inside(fr["b"], fr["lift"]); bpy.context.view_layer.update(); moving(k) if BLUR else shoot(fr["b"], fr["pose"]); sc.view_settings.exposure = expose(fr["b"]); sc.render.filepath = p; bpy.ops.render.render(write_still=True); print(f"FRAME {fr['b']:.2f} {time.time()-t:.1f}s total {time.time()-t00:.0f}s", flush=True)
+    t = time.time(); build(fr["b"]); light(fr["b"]); inside(fr["b"], fr["lift"]); bpy.context.view_layer.update(); moving(k) if BLUR else shoot(fr["b"], fr["pose"]); sc.view_settings.exposure = expose(fr["b"]); cam.data.dof.use_dof = cam.data.dof.use_dof and not DEPTH; sc.view_settings.exposure = 0 if DEPTH else sc.view_settings.exposure; sc.render.filepath = p; bpy.ops.render.render(write_still=True); print(f"FRAME {fr['b']:.2f} {time.time()-t:.1f}s total {time.time()-t00:.0f}s", flush=True)

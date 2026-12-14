@@ -2,7 +2,7 @@
 // Positions: x east, y up, z south (metres). yaw 0 looks north and grows clockwise; it is never wrapped, so spins are explicit.
 import { ffl } from './data.js';
 
-export const BEAT_VH = 62;
+export const BEAT_VH = 42;
 const L45 = ffl(45), L40 = ffl(40), EYE = 1.62, RAD = Math.PI / 180;
 
 // [beat, azimuth (0 = south, 90 = east), elevation, radius, target height, fov]

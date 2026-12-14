@@ -1,0 +1,12 @@
+// Is the movement continuous? Scrolls at a steady speed and reports how often the picture really changes and how long frames take.
+// Usage: node check-motion.mjs [site url]
+import { chromium } from 'playwright';
+const site = process.argv[2] ?? 'http://localhost:4173/', b = await chromium.launch({ channel: 'chrome', args: ['--use-angle=metal', '--enable-gpu'] }), p = await b.newPage({ viewport: { width: 1440, height: 900 } });
+p.on('pageerror', (e) => console.log('ERROR', e.message)); p.on('console', (m) => ['error', 'warning'].includes(m.type()) && console.log(m.text()));
+await p.goto(site + '?debug', { waitUntil: 'commit' }); await p.waitForFunction(() => document.documentElement.dataset.film && document.documentElement.dataset.views, null, { timeout: 120000 }); await p.waitForTimeout(800); const tall = await p.evaluate(() => document.body.scrollHeight / innerHeight); console.log('page is', tall.toFixed(1), 'screens');
+for (const [name, at, px] of [['slow, build', 2, 3], ['slow, rooms', 11.6, 3], ['slow, sweep', 33.5, 3], ['normal, terrace', 6.5, 14], ['normal, lobby', 21, 14], ['fast, everything', 0, 90]]) {
+  await p.evaluate((x) => film.set(x), at); await p.waitForTimeout(700);
+  console.log(name.padEnd(18), JSON.stringify(await p.evaluate((px) => new Promise((done) => { const c = document.querySelector('#film'), s = new OffscreenCanvas(96, 54), g = s.getContext('2d', { willReadFrequently: true }); let n = 0, last = null, same = 0, l = performance.now(), worst = 0, slow = 0, lag = 0; const total = Math.min(150, 15000 / px | 0);
+    const f = (t) => { scrollBy(0, px); requestAnimationFrame(() => {}); g.drawImage(c, 0, 0, 96, 54); const d = g.getImageData(0, 0, 96, 54).data; if (last) { let m = 0; for (let i = 0; i < d.length; i += 4) m += Math.abs(d[i] - last[i]); if (m / (96 * 54) < .02) same++; } last = d; if (n > 2) { worst = Math.max(worst, t - l); if (t - l > 25) slow++; } l = t; lag = Math.max(lag, Math.abs(scrollY / (document.body.scrollHeight - innerHeight) * film.END - film.beat)); if (++n < total) requestAnimationFrame(f); else done({ pictures: n, repeated: same, lateFrames: slow, worstMs: Math.round(worst), behindByBeats: +lag.toFixed(2) }); }; requestAnimationFrame(f); }), px)));
+}
+await p.evaluate(() => scrollBy(0, 37)); await p.waitForTimeout(2200); console.log('at rest on a true render:', await p.evaluate(() => film.resting)); await b.close();
