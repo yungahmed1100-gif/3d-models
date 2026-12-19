@@ -6,6 +6,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { ffl, FIRST } from './data.js';
 
 const { lerp } = THREE.MathUtils;
+/** phone layouts, upright and on their side; same sizes as in style.css */
+export const isNarrow = (el) => el.clientWidth <= 760, isPhone = (el) => isNarrow(el) || el.clientHeight <= 480;
 const OPEN = 140;                                   // clip height that leaves the building whole
 
 const skyMaterial = (top, horizon, ground, sun) => new THREE.ShaderMaterial({
@@ -30,9 +32,10 @@ export class Stage {
     this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(35, 1, 1, 900);
     this.plane = new THREE.Plane(new THREE.Vector3(0, -1, 0), OPEN);
     this.cut = this.cutGoal = OPEN; this.night = this.nightGoal = 0; this.floors = []; this.mats = {}; this.dirty = true;
+    this.aside = [0, 0]; this.asideGoal = [0, 0];      // phones: how far the picture is moved left and up, in pixels, to clear the panels
 
     const c = this.controls = new OrbitControls(this.camera, orbit ? canvas : null);
-    Object.assign(c, { enableDamping: true, dampingFactor: .07, minDistance: 14, maxDistance: 420, maxPolarAngle: Math.PI * .497, zoomToCursor: false, rotateSpeed: .7 });
+    Object.assign(c, { enableDamping: true, dampingFactor: .07, minDistance: 14, maxDistance: 640, maxPolarAngle: Math.PI * .497, zoomToCursor: false, rotateSpeed: .7 });
     c.addEventListener('change', () => { this.dirty = true; });
     c.addEventListener('start', () => { this.flight = null; c.autoRotate = false; });
 
@@ -115,7 +118,7 @@ export class Stage {
   orbit(dTheta, dPhi, zoom = 1) {
     const t = this.controls.target, s = new THREE.Spherical().setFromVector3(this.camera.position.clone().sub(t));
     this.flight = null; this.controls.autoRotate = false;
-    s.theta += dTheta; s.phi = THREE.MathUtils.clamp(s.phi + dPhi, .1, this.controls.maxPolarAngle); s.radius = THREE.MathUtils.clamp(s.radius * zoom, 14, 420);
+    s.theta += dTheta; s.phi = THREE.MathUtils.clamp(s.phi + dPhi, .1, this.controls.maxPolarAngle); s.radius = THREE.MathUtils.clamp(s.radius * zoom, 14, 640);
     this.camera.position.setFromSpherical(s).add(t); this.dirty = true;
   }
   pick(x, y) {
@@ -126,7 +129,11 @@ export class Stage {
   resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas; if (!w || !h) return;
     this.renderer.setSize(w, h, false); this.camera.aspect = w / h;
-    if (w <= 760) this.camera.setViewOffset(w, h, 48, 0, w, h); else this.camera.clearViewOffset();   // keep clear of the level scale
+    this.applyAside();
+  }
+  applyAside() {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    if (isPhone(this.canvas)) this.camera.setViewOffset(w, h, ...this.aside, w, h); else this.camera.clearViewOffset();
     this.camera.updateProjectionMatrix(); this.dirty = true;
   }
 
@@ -141,6 +148,7 @@ export class Stage {
     const ease = (v, goal, rate) => (this.still || Math.abs(goal - v) < .004 ? goal : v + (goal - v) * (1 - Math.exp(-rate * dt)));
     if (this.cut !== this.cutGoal) { this.cut = ease(this.cut, this.cutGoal, 6); this.applyCut(); }
     if (this.night !== this.nightGoal) { this.night = ease(this.night, this.nightGoal, 3.5); this.applyNight(); }
+    if (this.aside.some((v, i) => v !== this.asideGoal[i])) { this.aside = this.aside.map((v, i) => (Math.abs(this.asideGoal[i] - v) < .3 ? this.asideGoal[i] : ease(v, this.asideGoal[i], 5))); this.applyAside(); }
     this.controls.update(dt);
     const t = this.controls.target; t.clamp(new THREE.Vector3(-40, 0, -40), new THREE.Vector3(40, 130, 40));
     const drew = this.dirty; if (drew) { this.renderer.render(this.scene, this.camera); this.dirty = false; } return drew;

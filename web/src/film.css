@@ -14,6 +14,10 @@ body { font: 400 18px/1.45 var(--text); color: var(--light); background: var(--n
 .cut .frame::after { opacity: 1; }
 .frame::after { content: ''; position: absolute; inset: 0; background: var(--night); opacity: 0; transition: opacity .3s ease; pointer-events: none; z-index: 3; }
 .scene { position: absolute; inset: 0; animation: settle 2.8s var(--ease) both; }
+@media (max-aspect-ratio: 4/5) {                          /* the picture can move up to clear the words; its lower edge melts into the night */
+  .scene { translate: 0 calc(var(--up, 0)*-100%); }
+  .scene::after { content: ''; position: absolute; inset: auto 0 -1px; height: 16%; background: linear-gradient(0deg, var(--night), rgba(20, 17, 15, 0)); opacity: min(1, calc(var(--up, 0)*120)); }
+}
 @keyframes settle { from { transform: scale(1.06); } }
 .shade { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(0deg, rgba(16, 11, 8, .62) 0, rgba(16, 11, 8, 0) 20%); }
 .shade::before { content: ''; position: absolute; inset: 0; background: linear-gradient(14deg, rgba(16, 11, 8, .74) 0, rgba(16, 11, 8, .4) 24%, rgba(16, 11, 8, 0) 50%); opacity: 0; transition: opacity .9s ease; }
@@ -65,6 +69,10 @@ h2 { font-size: clamp(2rem, 1.2rem + 2.7vw, 3.9rem); line-height: 1.04; letter-s
 @media (max-width: 720px) {
   .chapters { overflow-x: auto; scrollbar-width: none; gap: 22px; margin-right: calc(-1*var(--gap)); padding-right: var(--gap); } .chapters button { flex: none; }
   .cap { bottom: calc(var(--low) + 74px); } .shade::before { background: linear-gradient(0deg, rgba(16, 11, 8, .86) 0, rgba(16, 11, 8, .55) 30%, rgba(16, 11, 8, 0) 60%); }
+  .shade.low::before { background: linear-gradient(0deg, rgba(16, 11, 8, .86) 0, rgba(16, 11, 8, .62) 22%, rgba(16, 11, 8, 0) 40%); }
+  /* under the whole tower the words keep to a few short lines */
+  [data-cap="build"] h2, [data-cap="end"] h2 { max-width: none; font-size: clamp(1.4rem, 6.6vw, 2rem); } [data-cap="build"] p, [data-cap="end"] p { margin-top: 6px; font-size: 1.05rem; }
+  .acts { flex-wrap: nowrap; gap: 8px; margin-top: 14px; } .acts > * { flex: 1 1 auto; justify-content: center; text-align: center; padding: 0 10px; font-size: 16px; text-wrap: balance; }
 }
 @media (max-height: 520px) { .cap:not(.intro) { width: min(19rem, 40vw); } .cap[data-cap="end"] { width: auto; } [data-cap="end"] p { display: none; } h1 { font-size: 2.6rem; } h2 { font-size: 1.7rem; } .cap { bottom: calc(var(--low) + 56px); } .acts { margin-top: 12px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition: none !important; animation: none !important; } }

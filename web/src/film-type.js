@@ -28,8 +28,8 @@ export function makeWords() {
     /** b: story time, eye: camera, W and H: size of the picture area on the page, aspect: of the film, still: no movement wanted */
     at(b, eye, W, H, aspect, still) {
       let dim = 0;
-      for (const c of caps) { const on = b >= c.from && b <= c.to; if (c.on !== on) { turn(c, on); c.el.inert = !on; } if (on) { dim = 1; if (!still) { const mid = (Math.max(c.from, 0) + Math.min(c.to, 38.2)) / 2; c.el.style.translate = `0 ${(c.id === 'end' || c.id === 'intro' ? 0 : (mid - b) * 14).toFixed(2)}px`; } } }   // words drift a little with the camera
-      shade.classList.toggle('on', !!dim); const name = floorAt(b); if (floor.textContent !== name) floor.textContent = name;
+      for (const c of caps) { const on = b >= c.from && b <= c.to; if (c.on !== on) { turn(c, on); c.el.inert = !on; } if (on) { dim = 1; if (!still) { const mid = (Math.max(c.from, 0) + Math.min(c.to, 38.2)) / 2; c.el.style.translate = `0 ${(c.id === 'end' || c.id === 'intro' || (c.id === 'build' && W / H < .8) ? 0 : (mid - b) * 14).toFixed(2)}px`; } } }   // words drift a little with the camera
+      shade.classList.toggle('on', !!dim); shade.classList.toggle('low', b < 6 || b > 34); const name = floorAt(b); if (floor.textContent !== name) floor.textContent = name;
       const high = Math.max(H, W / aspect), f = high / 2 / Math.tan(eye[5] * RAD / 2), a = eye[3] * RAD, p = eye[4] * RAD, R = [Math.cos(a), 0, Math.sin(a)], U = [-Math.sin(a) * Math.sin(p), Math.cos(p), Math.cos(a) * Math.sin(p)], F = [Math.sin(a) * Math.cos(p), Math.sin(p), -Math.cos(a) * Math.cos(p)];
       const slim = W / H < .8; hall.classList.toggle('held', b < 23.7);   // the wall carries this title until the camera turns away
       for (const sign of signs) {

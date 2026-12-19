@@ -17,6 +17,15 @@ try { if ('VideoDecoder' in window) view = makeView(canvas, ASPECT); } catch (e)
 function flat() { if (!view) return; view = null; const c = canvas.cloneNode(); canvas.replaceWith(c); canvas = c; g = c.getContext('2d', { alpha: false }); resize(); }
 /** where the camera stands at a moment of the story; inside the lift, heights are measured from the cab */
 const eyeAt = (b) => { const p = Array.from(rail.at(b)); p[1] -= lift(b); return p; };
+/** upright screens: how far the picture moves up, as a share of its height, so the whole tower stands clear of the words below it */
+const WORDS = [['build', .9, 1.6, 4.55, 5.4], ['end', 35.9, 37.1, 98, 99]], GROUND = [[-22, -13], [22, -13], [-22, 13], [22, 13]], AIR = 14, HIGHEST = .22;
+let tops = {}; const measure = () => { tops = tall ? Object.fromEntries(WORDS.map(([id]) => [id, document.querySelector(`[data-cap="${id}"]`).offsetTop])) : {}; };
+function raise(b) {
+  if (!tall) return 0; const word = WORDS.find(([, from, , , to]) => b > from && b < to); if (!word) return 0;
+  const [id, from, on, off, to] = word, W = canvas.clientWidth, H = canvas.clientHeight, [x, y, z, yaw, pitch, fov] = rail.at(b), a = yaw * Math.PI / 180, p = pitch * Math.PI / 180, f = Math.max(H, W / ASPECT) / 2 / Math.tan(fov * Math.PI / 360);
+  const foot = Math.max(...GROUND.map(([gx, gz]) => { const ahead = (gx - x) * Math.sin(a) - (gz - z) * Math.cos(a), up = -y * Math.cos(p) - ahead * Math.sin(p), deep = ahead * Math.cos(p) - y * Math.sin(p); return H / 2 - f * up / deep; }));
+  return clamp((foot + AIR - tops[id]) / H, 0, HIGHEST) * span(b, from, on) * (1 - span(b, off, to));
+}
 const range = () => track.offsetHeight - innerHeight, readGoal = () => { goal = clamp(scrollY / range(), 0, 1) * END; };
 
 /** story time -> fractional frame number (frames are denser where the picture moves fast) */
@@ -50,7 +59,7 @@ function drawView() {
   if (a && b && i !== j) view.draw(side(i, a), side(j, b), eyeAt(beat), clamp((beat - beats[i]) / (beats[j] - beats[i]), 0, 1), sign); else view.draw(a ? side(i, a) : side(j, b), null, null, 0, sign);
   shown = Math.round(f); drawn = exact ? key : ''; canvas.classList.add('on');
 }
-function resize() { const r = Math.min(devicePixelRatio, small ? 2 : 1.5); canvas.width = Math.round(innerWidth * r); canvas.height = Math.round(canvas.clientHeight * r); drawn = ''; draw(); }
+function resize() { const r = Math.min(devicePixelRatio, small ? 2 : 1.5); canvas.width = Math.round(innerWidth * r); canvas.height = Math.round(canvas.clientHeight * r); measure(); drawn = ''; draw(); }
 
 // ---------- words ----------
 const type = makeWords(), reel = [0, 0, 0], seen = [0, 0, 0]; let tick = 0, figures = [];
@@ -63,10 +72,11 @@ function counter() {
   const wide = W / H > 1.15, h = wide ? .62 : Math.min(.30, .56 * W / H), w = h * H * .8 / W, air = wide ? .045 : .03, gap = wide ? .052 : 0, top = wide ? (close ? -.005 : -.02) : close ? .07 : .06;
   const broad = reel.map((r) => { const d = Math.floor(r) % 10, f = r % 1; return ((figures[d] ?? .8) * (1 - f) + (figures[(d + 1) % 10] ?? .8) * f + air) * w; }), all = broad.reduce((t, v, c) => t + v * seen[c], 0);
   const left = wide ? [mid - gap - broad[1] - broad[0], mid - gap - broad[1], mid + gap] : [mid - all / 2, mid - all / 2 + broad[0] * seen[0], mid + all / 2 - broad[2]];   // wide screens: the tower stands between the figures; narrow ones: it rises in front of them
-  const cells = reel.map((r, c) => { const late = close ? span(close, c * .14, .72 + c * .14) : open; return { x: left[c] + broad[c] / 2 - w / 2, y: top + (close ? (1 - late) * .10 : (1 - span(beat, .45, 1.15)) * .12 - span(beat, 4.95, 5.6) * .10), w, h, roll: r, strength: late * seen[c] * .92 }; });
+  const cells = reel.map((r, c) => { const late = close ? span(close, c * .14, .72 + c * .14) : open; return { x: left[c] + broad[c] / 2 - w / 2, y: top + Math.max(0, raise(beat) - .05) + (close ? (1 - late) * .10 : (1 - span(beat, .45, 1.15)) * .12 - span(beat, 4.95, 5.6) * .10), w, h, roll: r, strength: late * seen[c] * .92 }; });
   return { cells, ink: close ? [1, .93, .86] : [1, .975, .94], wall: ahead + 70, key: [...reel, ...seen].map((v) => v.toFixed(2)).join() };
 }
 function words(b) {
+  const up = raise(b); $('scene').style.setProperty('--up', up.toFixed(4));
   type.at(b, eyeAt(b), canvas.clientWidth, canvas.clientHeight, ASPECT, still.matches);
   let now = 0; const line = $('chapters'); CHAPTERS.forEach(([, , at], i) => { if (b >= at - 1.4) now = i; }); for (const [i, el] of [...$('chapters').children].entries()) { if (i === now) el.setAttribute('aria-current', 'step'); else el.removeAttribute('aria-current'); }
   if (now !== line.now) { line.now = now; const el = line.children[now]; line.scrollTo({ left: el.offsetLeft - (line.clientWidth - el.offsetWidth) / 2, behavior: still.matches ? 'auto' : 'smooth' }); }
@@ -110,7 +120,7 @@ async function load() {
 track.style.height = `calc(100svh + ${END * BEAT_VH}vh)`; scrollTo(0, 0);
 for (const [, label, at] of CHAPTERS) { const b = Object.assign(document.createElement('button'), { type: 'button', textContent: label }); b.onclick = () => jump(at); $('chapters').append(b); }
 $('again').onclick = () => jump(0); let w0 = innerWidth; addEventListener('resize', () => { if (innerWidth !== w0 || !matchMedia('(pointer: coarse)').matches) { w0 = innerWidth; resize(); words(beat); } });
-resize(); words(0); requestAnimationFrame(frame); document.fonts.load('400 600px Marcellus', '0123456789').then(() => { figures = view?.digits('400 600px Marcellus') ?? []; drawn = ''; }); document.documentElement.dataset.ready = '1';
+resize(); words(0); requestAnimationFrame(frame); document.fonts.load('400 600px Marcellus', '0123456789').then(() => { figures = view?.digits('400 600px Marcellus') ?? []; measure(); words(beat); drawn = ''; }); document.documentElement.dataset.ready = '1';
 function lost(e) { console.error(e); $('wait').textContent = 'The film did not load. Reload the page to try again.'; $('wait').classList.add('on'); }
 load().catch(lost);
 if (new URLSearchParams(location.search).has('debug')) window.film = { set(b) { scrollTo(0, b / END * range()); readGoal(); beat = goal; pace = 0; stop = -1; pump(); words(beat); drawn = ''; }, get beat() { return beat; }, get resting() { return beats.includes(beat); }, get avail() { return avail; }, get cached() { return cache.size; }, END };

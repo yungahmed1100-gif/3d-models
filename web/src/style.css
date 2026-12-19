@@ -83,9 +83,8 @@ progress::-webkit-progress-bar { background: var(--line); } progress::-webkit-pr
 
 .embed .sheet { display: none; }
 @media (max-width: 760px) {
-  
   .sheet { width: max-content; max-width: 68vw; padding: 10px 14px; } dl { display: none; }
-  .levels { width: 88px; height: 56dvh; top: 50%; } #level::-webkit-slider-thumb { width: 86px; } #level::-moz-range-thumb { width: 86px; }
+  .levels { width: 88px; height: min(56dvh, 440px); top: calc(var(--gap) + 68px); translate: 0 0; }   /* high up, so the site can spread out below it */ #level::-webkit-slider-thumb { width: 86px; } #level::-moz-range-thumb { width: 86px; }
   output { padding: 10px 8px 8px; } output b { font-size: 25px; }
   .ticks i.major, .ticks i.refuge { padding-right: 26px; } .ticks i.major::after, .ticks i.refuge::after { width: 62px; }
   .bar { left: var(--gap); right: var(--gap); translate: 0 0; } .views { flex: 1; min-width: 0; } button { padding: 0 12px; }
